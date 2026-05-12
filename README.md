@@ -1,71 +1,114 @@
-# Library API — Лабораторна робота 7
+# 📚 Library API with Rate Limiter (Lab 7)
 
-REST API для керування бібліотекою книг із JWT-автентифікацією, побудований на **FastAPI** + **SQLAlchemy (async)**.
+##  Опис
 
-## Стек
+Це REST API для бібліотеки, розроблений на **FastAPI**.
+У цій лабораторній роботі реалізовано **rate limiter з використанням Redis**.
 
-| Компонент | Технологія |
-|-----------|-----------|
-| Фреймворк | FastAPI |
-| База даних | SQLite (тести) / PostgreSQL (prod) через asyncpg |
-| ORM | SQLAlchemy async |
-| Автентифікація | PyJWT, bcrypt |
-| Тести | pytest + pytest-asyncio |
-| Запуск | Uvicorn, Docker |
+---
 
-## Швидкий старт
+## ⚙️ Технології
 
-```bash
-# 1. Встановити залежності
-pip install -r requirements.txt
+*  Python 3.12
+*  FastAPI
+*  PostgreSQL
+*  Redis
+*  Docker & Docker Compose
+*  Pytest
 
-# 2. Скопіювати .env
-cp .env.example .env   # задати SECRET_KEY та DATABASE_URL
+---
 
-# 3. Запустити
-uvicorn main:app --reload --port 8080
-```
+##  Основний функціонал
 
-Або через Docker:
+* Реєстрація та авторизація користувачів (JWT)
+* CRUD для книг
+* Захист ендпоінтів
+* Обмеження кількості запитів (Rate Limiting)
 
-```bash
-docker-compose up --build
-```
+---
 
-## API-ендпоінти
+##🚦 Rate Limiting
 
-### Auth `/api/auth`
+Реалізовано обмеження кількості запитів:
 
-| Метод | Шлях | Опис |
-|-------|------|------|
-| POST | `/register` | Реєстрація користувача |
-| POST | `/login` | Вхід, отримання токенів |
-| POST | `/refresh` | Оновлення access-токена |
-| POST | `/logout` | Інвалідація refresh-токена |
+| Тип користувача | Ліміт           |
+| --------------- | --------------- |
+| Анонімний       | 2 запити / хв   |
+| Авторизований   | 10 запитів / хв |
 
-### Books `/api/books` *(потрібен Bearer token)*
+ Використано алгоритм **Sliding Window** з Redis (Sorted Set).
 
-| Метод | Шлях | Опис |
-|-------|------|------|
-| GET | `/books` | Список книг (пагінація, фільтри) |
-| GET | `/books/{id}` | Деталі книги |
-| POST | `/books` | Створити книгу |
-| DELETE | `/books/{id}` | Видалити книгу |
+---
 
-## Тести
+##  Тестування
+
+Для перевірки роботи rate limiter використано unit-тести з mock Redis.
+
+### ▶️ Запуск тестів:
 
 ```bash
-pytest tests/
+docker exec -it <container_name> pytest tests/test_rate_limiter.py
 ```
 
-Тести покривають реєстрацію, логін, CRUD книг та граничні випадки (конфлікт імені, невірний пароль тощо).
+Очікуваний результат:
 
-## Змінні середовища
+```
+4 passed
+```
 
-| Змінна | За замовчуванням | Опис |
-|--------|-----------------|------|
-| `SECRET_KEY` | *(задати вручну)* | Ключ підпису JWT |
-| `ALGORITHM` | `HS256` | Алгоритм JWT |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | `15` | Тривалість access-токена |
-| `REFRESH_TOKEN_EXPIRE_DAYS` | `3` | Тривалість refresh-токена |
-| `DATABASE_URL` | SQLite | URL підключення до БД |
+---
+
+## 🐳 Запуск проєкту
+
+### 1. Клонувати репозиторій:
+
+```bash
+git clone https://github.com/<your-username>/lab_7.git
+cd lab_7
+```
+
+### 2. Запустити Docker:
+
+```bash
+docker-compose up -d --build
+```
+
+---
+
+##  Доступ до API
+
+* Swagger UI:
+
+```
+http://localhost:8080/docs
+```
+
+---
+
+## Принцип роботи Rate Limiter
+
+* Кожен запит зберігається як timestamp у Redis
+* Старі записи видаляються (`zremrangebyscore`)
+* Кількість запитів рахується (`zcard`)
+* При перевищенні ліміту повертається:
+
+```
+429 Too Many Requests
+```
+
+---
+
+##  Висновок
+
+У цій лабораторній роботі було:
+
+* реалізовано rate limiter
+* інтегровано Redis
+* додано unit-тести
+* налаштовано Docker середовище
+
+---
+
+## 👨‍💻 Автор
+
+Nytsak
